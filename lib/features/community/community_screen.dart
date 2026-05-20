@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:tuespacio/core/database/app_provider.dart';
 import 'package:tuespacio/core/theme/app_theme.dart';
+import 'package:tuespacio/features/community/login_screen.dart';
 
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key});
@@ -26,8 +28,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Widget build(BuildContext context) {
     return Consumer<AppProvider>(
       builder: (context, provider, child) {
-        final profile = provider.userProfile;
-        final name = profile['name'] ?? 'Estudiante';
+        if (!provider.isLoggedIn) {
+          return const LoginScreen();
+        }
+
+        final name = provider.userNickname; // Usar apodo para consistencia en la comunidad
         final posts = provider.communityPosts;
 
         // Filter posts
@@ -192,38 +197,172 @@ class _CommunityScreenState extends State<CommunityScreen> {
               ],
             ),
           ),
-          // Botón SOS circular rojo brillante con escudo
-          GestureDetector(
-            onTap: () {
-              provider.setSupportInitialTab(1); // Redirige a SOS Inmediato en Ayuda
-              provider.setNavigationTab(4); // Navega a la pestaña de Ayuda
-            },
-            child: Container(
-              height: 42,
-              width: 42,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFEF4444),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+          // Botón del Perfil de la Comunidad y Botón SOS en un Row
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GestureDetector(
+                onTap: () => _showSessionDialog(context, provider),
+                child: Container(
+                  height: 42,
+                  width: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFEAECEF), width: 1.2),
+                    boxShadow: const [AppTheme.softShadow],
                   ),
-                ],
-                border: Border.all(color: const Color(0x22FFFFFF), width: 1.5),
-              ),
-              child: const Center(
-                child: Icon(
-                  Icons.shield_rounded, // Escudo protector
-                  color: Colors.white,
-                  size: 20,
+                  child: Center(
+                    child: Text(
+                      provider.userAvatar,
+                      style: const TextStyle(fontSize: 20),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 10),
+              GestureDetector(
+                onTap: () {
+                  provider.setSupportInitialTab(1); // Redirige a SOS Inmediato en Ayuda
+                  provider.setNavigationTab(4); // Navega a la pestaña de Ayuda
+                },
+                child: Container(
+                  height: 42,
+                  width: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFEF4444),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                    border: Border.all(color: const Color(0x22FFFFFF), width: 1.5),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.shield_rounded, // Escudo protector
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
+    );
+  }
+
+  // Diálogo para gestionar la sesión del usuario del Foro
+  void _showSessionDialog(BuildContext context, AppProvider provider) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: Color(0xFFEAECEF), width: 1.2),
+          ),
+          title: Text(
+            'Tu Perfil del Foro',
+            style: GoogleFonts.comfortaa(
+              color: AppTheme.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 17,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                height: 72,
+                width: 72,
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppTheme.primaryLight, width: 1.5),
+                ),
+                child: Center(
+                  child: Text(
+                    provider.userAvatar,
+                    style: const TextStyle(fontSize: 34),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '@${provider.userNickname}',
+                style: GoogleFonts.comfortaa(
+                  color: AppTheme.textPrimary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Estás participando de forma anónima y segura en el foro de bienestar para expresarte con libertad.',
+                style: GoogleFonts.comfortaa(
+                  color: AppTheme.textSecondary,
+                  fontSize: 11.5,
+                  height: 1.45,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                'Volver',
+                style: GoogleFonts.comfortaa(
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () {
+                Navigator.pop(context);
+                provider.logout();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Has cerrado sesión de forma segura.',
+                      style: GoogleFonts.comfortaa(fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                    backgroundColor: AppTheme.textSecondary,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                );
+              },
+              child: Text(
+                'Cerrar Sesión',
+                style: GoogleFonts.comfortaa(
+                  color: const Color(0xFFEF4444),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -446,8 +585,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
     final postController = TextEditingController();
     String selectedCat = 'Desahogo general';
     
-    final List<String> avatars = ['🦊', '🐨', '🐼', '🦁', '🦄', '🐸', '🐝', '🐙', '🦖'];
-    String chosenAvatar = avatars[0];
+    final List<String> avatars = ['🦊', '🐨', '🐼', '🦁', '🦄', '🐸', '🐝', '🐙', '🦖', '🦕', '🦉', '🐱', '🐶'];
+    if (!avatars.contains(provider.userAvatar)) {
+      avatars.insert(0, provider.userAvatar);
+    }
+    String chosenAvatar = provider.userAvatar;
 
     showModalBottomSheet(
       context: context,
@@ -685,8 +827,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   void _showCommentsSheet(BuildContext context, AppProvider provider, String postId, List<dynamic> comments) {
     final commentController = TextEditingController();
     
-    final List<String> avatars = ['🐭', '🦖', '🐼', '🦊', '🐨', '🦉', '🦋'];
-    final String chosenAvatar = avatars[postId.hashCode % avatars.length];
+    final String chosenAvatar = provider.userAvatar;
 
     showModalBottomSheet(
       context: context,

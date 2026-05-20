@@ -222,6 +222,27 @@ class AppProvider with ChangeNotifier {
   }
 
   // --- USER PROFILE OPERATIONS ---
+  bool get isLoggedIn => _userProfile['isLoggedIn'] ?? false;
+  String get userNickname => _userProfile['nickname'] ?? '';
+  String get userAvatar => _userProfile['avatar'] ?? '🦊';
+
+  Future<void> login(String nickname, String avatar) async {
+    _userProfile['isLoggedIn'] = true;
+    _userProfile['nickname'] = nickname;
+    _userProfile['avatar'] = avatar;
+    _userProfile['name'] = nickname;
+    await LocalStorage.saveUserProfile(_userProfile);
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    _userProfile['isLoggedIn'] = false;
+    _userProfile['nickname'] = '';
+    _userProfile['avatar'] = '🦊';
+    await LocalStorage.saveUserProfile(_userProfile);
+    notifyListeners();
+  }
+
   Future<void> updateProfileName(String name) async {
     _userProfile['name'] = name;
     _userProfile['isFirstTime'] = false;
